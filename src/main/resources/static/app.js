@@ -13,6 +13,8 @@
   var DEFAULT_PRESET_DAYS = 30;
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_KEY = 'theme'; // the inline script in index.html reads the same key before first paint
+  var DEFAULT_THEME = 'dark';
 
   // ---------- API client ----------
 
@@ -122,7 +124,8 @@
       chartOnTime: document.getElementById('chart-on-time'),
       chartTickets: document.getElementById('chart-tickets'),
       lateBody: document.getElementById('late-body'),
-      vendors: document.getElementById('vendors-list')
+      vendors: document.getElementById('vendors-list'),
+      themeToggle: document.getElementById('theme-toggle')
     };
 
     var state = {
@@ -287,6 +290,32 @@
       });
     }
 
+    // ---------- Theme ----------
+
+    /** The saved theme, or the default (dark) when nothing valid is stored. */
+    function readTheme() {
+      try {
+        var stored = document.defaultView.localStorage.getItem(THEME_KEY);
+        return stored === 'light' || stored === 'dark' ? stored : DEFAULT_THEME;
+      } catch (e) {
+        return DEFAULT_THEME;
+      }
+    }
+
+    function saveTheme(name) {
+      try {
+        document.defaultView.localStorage.setItem(THEME_KEY, name);
+      } catch (e) {
+        /* storage blocked: the theme still applies for this visit */
+      }
+    }
+
+    /** Colours live in CSS variables; this only sets the attribute and names the other theme on the button. */
+    function applyTheme(name) {
+      document.documentElement.setAttribute('data-theme', name);
+      els.themeToggle.textContent = name === 'dark' ? 'Light theme' : 'Dark theme';
+    }
+
     // ---------- Loading ----------
 
     function load(from, to) {
@@ -344,6 +373,13 @@
         selectPreset(p.days);
       });
     });
+
+    els.themeToggle.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      saveTheme(next);
+    });
+    applyTheme(readTheme());
 
     var ready = api.health().then(function (health) {
       state.today = health.today;
